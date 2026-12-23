@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+temp_input.jpg
+output_heatmap.jpg
+out.txt

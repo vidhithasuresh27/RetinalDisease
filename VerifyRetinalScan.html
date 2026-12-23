@@ -1,0 +1,1877 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Retinal AI (Team 15) - Advanced OCT Diagnostics</title>
+  
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="Advanced Convolutional Neural Network (CNN) Retinal Disease AI Diagnostic Tool for CNV, DME, Drusen, and Normal scans. Course 22CTE48, Team 15.">
+  <meta name="author" content="Team 15 - Computational Tools for Engineers">
+  
+  <!-- Google Fonts: Inter (UI) & Orbitron / Outfit (Technical) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Custom Tailwind Config -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            medDark: {
+              bg: '#080C14',
+              card: '#0F1626',
+              cardHover: '#17223B',
+              border: '#1E2F50',
+              accent: '#00F2FE',
+              terminal: '#050912'
+            },
+            neon: {
+              cyan: '#00F2FE',
+              blue: '#3b82f6',
+              emerald: '#10b981',
+              amber: '#f59e0b',
+              rose: '#f43f5e'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            outfit: ['Outfit', 'sans-serif'],
+            orbitron: ['Orbitron', 'sans-serif'],
+          },
+          boxShadow: {
+            cyan: '0 0 15px rgba(0, 242, 254, 0.15)',
+            cyanGlow: '0 0 30px rgba(0, 242, 254, 0.35)',
+            emeraldGlow: '0 0 30px rgba(16, 185, 129, 0.3)',
+            roseGlow: '0 0 30px rgba(244, 63, 94, 0.3)',
+            amberGlow: '0 0 30px rgba(245, 158, 11, 0.3)',
+          },
+          animation: {
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #080C14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1E2F50;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #00F2FE;
+    }
+
+    /* Pulse Glow Border */
+    .glow-border {
+      position: relative;
+    }
+    .glow-border::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(to bottom right, #00F2FE, #3b82f6, transparent, transparent);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    /* Scanning beam animation */
+    @keyframes scan {
+      0% { top: 0%; opacity: 0.8; }
+      50% { top: 100%; opacity: 0.8; }
+      100% { top: 0%; opacity: 0.8; }
+    }
+    .scan-beam {
+      animation: scan 3.5s linear infinite;
+    }
+
+    /* Radial backgrounds */
+    .bg-grid {
+      background-size: 40px 40px;
+      background-image: 
+        linear-gradient(to right, rgba(30, 47, 80, 0.15) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 47, 80, 0.15) 1px, transparent 1px);
+    }
+
+    .telemetry-line {
+      border-left: 2px solid #00F2FE;
+      animation: flash-border 1.5s infinite;
+    }
+
+    @keyframes flash-border {
+      0%, 100% { border-color: #00F2FE; }
+      50% { border-color: #1E2F50; }
+    }
+  </style>
+</head>
+<body class="bg-medDark-bg text-slate-100 font-sans antialiased overflow-x-hidden bg-grid">
+
+  <!-- Floating Radial Glows -->
+  <div class="fixed top-[-10%] left-[-10%] w-[50vw] h-[50vw] rounded-full bg-[#00f2fe]/5 blur-[120px] pointer-events-none z-0"></div>
+  <div class="fixed bottom-[-10%] right-[-10%] w-[50vw] h-[50vw] rounded-full bg-[#3b82f6]/5 blur-[120px] pointer-events-none z-0"></div>
+
+  <!-- Header Section -->
+  <header class="sticky top-0 z-50 w-full border-b border-medDark-border bg-medDark-bg/85 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+      
+      <!-- Brand Logo -->
+      <a href="#" class="flex items-center space-x-3 group">
+        <div class="relative w-10 h-10 flex items-center justify-center rounded-lg bg-medDark-card border border-medDark-border group-hover:border-neon-cyan transition-all duration-300 shadow-cyan">
+          <i data-lucide="eye" class="w-6 h-6 text-neon-cyan group-hover:scale-110 transition-transform duration-300"></i>
+          <span class="absolute -inset-0.5 rounded-lg bg-neon-cyan/20 blur opacity-0 group-hover:opacity-100 transition-opacity duration-300"></span>
+        </div>
+        <div class="flex flex-col">
+          <span class="text-xl font-orbitron font-extrabold tracking-wider bg-gradient-to-r from-white via-slate-200 to-neon-cyan bg-clip-text text-transparent">RETINAL AI</span>
+          <span class="text-xs font-outfit text-slate-400 tracking-widest uppercase">Team 15 • Course 22CTE48</span>
+        </div>
+      </a>
+
+      <!-- Navigation Links -->
+      <nav class="hidden md:flex items-center space-x-8 font-outfit text-sm font-medium tracking-wide">
+        <a href="#analysis" class="text-slate-300 hover:text-neon-cyan transition-colors duration-200">Analysis Console</a>
+        <a href="#architecture" class="text-slate-300 hover:text-neon-cyan transition-colors duration-200">Model Architecture</a>
+        <a href="#performance" class="text-slate-300 hover:text-neon-cyan transition-colors duration-200">Performance Metrics</a>
+        <a href="#explainable-ai" class="text-slate-300 hover:text-neon-cyan transition-colors duration-200">Explainable AI</a>
+      </nav>
+
+      <!-- Model Status Badge -->
+      <div class="flex items-center space-x-3">
+        <span class="relative flex h-3 w-3">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-neon-emerald opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-3 w-3 bg-neon-emerald"></span>
+        </span>
+        <span class="text-xs font-orbitron font-semibold tracking-wider text-neon-emerald bg-neon-emerald/10 border border-neon-emerald/30 px-3 py-1.5 rounded-full uppercase shadow-[0_0_10px_rgba(16,185,129,0.15)]">
+          Model Online
+        </span>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-24">
+
+    <!-- Hero / Intro -->
+    <section class="text-center max-w-4xl mx-auto space-y-6">
+      <div class="inline-flex items-center space-x-2 bg-medDark-card border border-medDark-border rounded-full px-4 py-1.5 text-xs text-slate-300 font-outfit">
+        <span class="w-2 h-2 rounded-full bg-neon-cyan animate-pulse"></span>
+        <span>Computational Tools for Engineers</span>
+        <span class="text-slate-500">|</span>
+        <span class="text-neon-cyan font-semibold">Course Project (22CTE48)</span>
+      </div>
+      
+      <h1 class="text-4xl sm:text-6xl font-orbitron font-black tracking-tight text-white leading-tight">
+        Next-Gen Retinal Pathology <br class="hidden sm:inline">
+        <span class="bg-gradient-to-r from-neon-cyan via-neon-blue to-neon-cyan bg-clip-text text-transparent bg-[size:200%] animate-pulse-slow">
+          AI Diagnostic Engine
+        </span>
+      </h1>
+      
+      <p class="text-lg text-slate-400 font-outfit max-w-2xl mx-auto font-light leading-relaxed">
+        Leveraging a custom Deep Learning Convolutional Neural Network (CNN) in MATLAB to classify 
+        Optical Coherence Tomography (OCT) scans into four distinct diagnostic profiles with explainable clinical trust.
+      </p>
+
+      <div class="flex justify-center space-x-4 pt-4">
+        <a href="#analysis" class="bg-neon-cyan text-medDark-bg font-outfit font-bold px-8 py-3 rounded-lg hover:shadow-cyanGlow hover:scale-105 transition-all duration-300 flex items-center space-x-2">
+          <i data-lucide="scan" class="w-5 h-5"></i>
+          <span>Launch AI Scanner</span>
+        </a>
+        <a href="#architecture" class="bg-medDark-card border border-medDark-border text-slate-300 font-outfit px-8 py-3 rounded-lg hover:border-slate-500 hover:text-white transition-all duration-200 flex items-center space-x-2">
+          <i data-lucide="cpu" class="w-5 h-5"></i>
+          <span>View Network Layers</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Section: Diagnostic Core -->
+    <section id="analysis" class="scroll-mt-24 space-y-8">
+      
+      <!-- Section Title -->
+      <div class="flex flex-col md:flex-row md:items-end justify-between border-b border-medDark-border/60 pb-6 gap-4">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-orbitron font-extrabold text-white tracking-wide flex items-center gap-3">
+            <i data-lucide="activity" class="text-neon-cyan w-8 h-8"></i>
+            Diagnostic Analysis Console
+          </h2>
+          <p class="text-sm font-outfit text-slate-400 mt-1">Upload clinical scans or load real case studies to run automated diagnostic segmentation.</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <!-- Backend Status -->
+          <div class="flex items-center space-x-1 bg-medDark-card border border-medDark-border/80 p-1 rounded-lg text-xs font-outfit">
+            <div class="px-3 py-1.5 rounded-md bg-neon-cyan text-medDark-bg font-bold tracking-wide transition-all duration-200 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-medDark-bg animate-pulse" id="live-dot"></span>
+              <span>Python Classifier Active</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Core Interactive Box -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Left Side: Controls & Scanner Details (5 cols) -->
+        <div class="lg:col-span-5 space-y-6 flex flex-col justify-between">
+          
+          <div class="space-y-6">
+
+
+            <!-- Drag & Drop Upload Zone -->
+            <div class="space-y-3">
+              <label class="text-xs font-orbitron uppercase tracking-widest text-slate-400 block">Or Upload Local Scan</label>
+              <div id="dropzone" class="relative group h-44 rounded-xl border-2 border-dashed border-medDark-border hover:border-neon-cyan bg-medDark-card/50 flex flex-col items-center justify-center p-6 text-center cursor-pointer transition-all duration-300">
+                <input type="file" id="file-input" accept="image/jpeg,image/png" class="absolute inset-0 opacity-0 cursor-pointer z-10" />
+                <div class="space-y-2 pointer-events-none flex flex-col items-center">
+                  <div class="w-12 h-12 rounded-lg bg-medDark-bg border border-medDark-border/60 flex items-center justify-center text-slate-400 group-hover:text-neon-cyan group-hover:border-neon-cyan/40 transition-colors shadow-inner">
+                    <i data-lucide="cloud-upload" class="w-6 h-6"></i>
+                  </div>
+                  <div class="space-y-1">
+                    <p class="text-sm font-outfit font-medium text-slate-200">Drag & Drop clinical OCT scan here</p>
+                    <p class="text-xs font-outfit text-slate-500">Supports .jpg or .png high-resolution images</p>
+                  </div>
+                </div>
+                <!-- File name preview overlay -->
+                <div id="upload-preview-overlay" class="absolute inset-0 bg-medDark-card flex items-center justify-between px-6 rounded-xl hidden border border-neon-cyan">
+                  <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-neon-cyan/10 border border-neon-cyan/20 rounded flex items-center justify-center text-neon-cyan">
+                      <i data-lucide="file-image" class="w-6 h-6"></i>
+                    </div>
+                    <div class="text-left">
+                      <p id="uploaded-filename" class="text-sm font-outfit font-semibold text-white truncate max-w-[200px]">scan.jpg</p>
+                      <p id="uploaded-filesize" class="text-xs font-outfit text-slate-400">142 KB</p>
+                    </div>
+                  </div>
+                  <button onclick="clearUpload(event)" class="text-slate-400 hover:text-neon-rose p-1.5 hover:bg-slate-800 rounded transition-colors z-20">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Run Button -->
+            <button id="btn-run" onclick="runAnalysis()" class="w-full relative group overflow-hidden bg-gradient-to-r from-neon-cyan to-neon-blue text-medDark-bg font-orbitron font-extrabold tracking-wider py-4 rounded-xl shadow-cyanGlow transition-all duration-300 hover:scale-[1.01] hover:brightness-110 active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none flex items-center justify-center space-x-2">
+              <span class="absolute -inset-x-full h-full w-1/3 bg-gradient-to-r from-white/0 via-white/20 to-white/0 skew-x-12 translate-x-0 group-hover:animate-[shimmer_1.5s_infinite]"></span>
+              <i data-lucide="sparkles" class="w-5 h-5" id="run-icon"></i>
+              <span id="run-text">Run Neural Analysis</span>
+              <!-- Spinner (Hidden by default) -->
+              <div id="run-spinner" class="hidden animate-spin rounded-full h-5 w-5 border-2 border-medDark-bg border-t-transparent"></div>
+            </button>
+          </div>
+
+          <!-- Technical Command-Line Console -->
+          <div class="border border-medDark-border rounded-xl bg-medDark-terminal p-4 font-mono text-xs space-y-2 h-48 overflow-y-auto shadow-inner relative glow-border">
+            <div class="absolute top-2 right-3 flex items-center space-x-1 text-[10px] text-slate-500 font-sans tracking-wide">
+              <span class="w-1.5 h-1.5 rounded-full bg-neon-cyan animate-pulse"></span>
+              <span>TELEMETRY_LOG_CONSOLE</span>
+            </div>
+            <div id="console-logs" class="text-slate-400 space-y-1.5 pr-2">
+              <div class="text-slate-500">&gt;&gt; Neural diagnostics initialized. Ready for scan feed.</div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Right Side: Visualization Frame & Results Readout (7 cols) -->
+        <div class="lg:col-span-7 flex flex-col space-y-6">
+          
+          <!-- Outer clinical layout -->
+          <div class="bg-medDark-card border border-medDark-border/80 rounded-2xl p-6 flex flex-col justify-between relative overflow-hidden flex-1 shadow-cyan">
+            
+            <!-- Scan Beam (Only visible during scanning) -->
+            <div id="scan-beam-overlay" class="hidden absolute left-0 right-0 h-0.5 bg-neon-cyan shadow-[0_0_15px_#00F2FE] scan-beam z-20"></div>
+            
+            <!-- Viewer States -->
+            <div class="flex-1 flex flex-col justify-center items-center relative min-h-[300px]">
+              
+              <!-- State 1: Awaiting Upload (Placeholder) -->
+              <div id="viewer-placeholder" class="space-y-4 text-center max-w-sm flex flex-col items-center">
+                <div class="w-16 h-16 rounded-full bg-medDark-border/30 border border-medDark-border flex items-center justify-center text-slate-400 animate-pulse">
+                  <i data-lucide="eye" class="w-8 h-8"></i>
+                </div>
+                <div>
+                  <h3 class="font-orbitron font-semibold text-slate-200 text-lg">Imaging System Standby</h3>
+                  <p class="text-sm font-outfit text-slate-400 mt-1 leading-relaxed">
+                    Select a preset study from the left pane or upload an OCT file to construct structural segmentations and Grad-CAM activations.
+                  </p>
+                </div>
+              </div>
+
+              <!-- State 2: Diagnostic Loading (Progress Bar) -->
+              <div id="viewer-loading" class="hidden w-full max-w-md space-y-6 text-center">
+                <div class="flex flex-col items-center space-y-2">
+                  <i data-lucide="refresh-cw" class="w-10 h-10 text-neon-cyan animate-spin"></i>
+                  <h3 class="font-orbitron font-semibold text-white text-lg tracking-wide">Scanning Retinal Layers</h3>
+                  <p id="loading-stage-text" class="text-xs font-mono text-slate-400 tracking-wider">ALIGNING SIGNAL COHERENCE...</p>
+                </div>
+                <div class="relative w-full h-2 bg-medDark-border rounded-full overflow-hidden">
+                  <div id="loading-progress" class="absolute top-0 bottom-0 left-0 bg-gradient-to-r from-neon-cyan to-neon-blue rounded-full transition-all duration-150" style="width: 0%;"></div>
+                </div>
+                <div class="text-[10px] text-slate-500 font-mono flex justify-between">
+                  <span>MATLAB_ENGINE_SPEED: 28.4GFLOPS</span>
+                  <span id="loading-percent">0%</span>
+                </div>
+              </div>
+
+              <!-- State 3: Active Result Panel (Visualizer Grid) -->
+              <div id="viewer-active" class="hidden w-full flex flex-col justify-between h-full space-y-6">
+                
+                <!-- Clinical Image Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  
+                  <!-- Left Layer: Raw OCT -->
+                  <div class="relative rounded-xl overflow-hidden border border-medDark-border bg-slate-950 flex flex-col">
+                    <div class="bg-medDark-bg/90 border-b border-medDark-border/60 px-3 py-1.5 flex items-center justify-between text-[10px] font-orbitron uppercase tracking-wider text-slate-300">
+                      <span>Raw OCT B-Scan</span>
+                      <span class="text-slate-500">224x224x1</span>
+                    </div>
+                    <div class="relative flex-1 flex items-center justify-center p-2 bg-slate-950 min-h-[220px]">
+                      <canvas id="raw-canvas" width="280" height="220" class="max-w-full rounded shadow"></canvas>
+                      <!-- Calibration Scale -->
+                      <div class="absolute bottom-3 left-3 flex flex-col space-y-1 font-mono text-[8px] text-slate-400 bg-slate-900/80 px-1.5 py-0.5 rounded border border-slate-700">
+                        <span>Z: 2.0 mm (Tissue Depth)</span>
+                        <span>X: 6.0 mm (Scan Length)</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Right Layer: Grad-CAM Activation Overlay -->
+                  <div class="relative rounded-xl overflow-hidden border border-medDark-border bg-slate-950 flex flex-col">
+                    <div class="bg-medDark-bg/90 border-b border-medDark-border/60 px-3 py-1.5 flex items-center justify-between text-[10px] font-orbitron uppercase tracking-wider text-slate-300">
+                      <span>Grad-CAM Activation Overlay</span>
+                      <span class="text-neon-cyan">Layer: Conv_Last</span>
+                    </div>
+                    <div class="relative flex-1 flex items-center justify-center p-2 bg-slate-950 min-h-[220px]">
+                      <!-- Render both raw and heatmap combined, blending depends on slider -->
+                      <canvas id="blend-canvas" width="280" height="220" class="max-w-full rounded shadow"></canvas>
+                      
+                      <!-- Colorbar Legend -->
+                      <div class="absolute bottom-3 right-3 flex items-center space-x-1.5 bg-slate-900/80 px-2 py-1 rounded border border-slate-700 text-[8px] font-mono">
+                        <span class="text-slate-400">Min</span>
+                        <div class="w-16 h-2 rounded bg-gradient-to-r from-blue-600 via-green-500 via-yellow-400 to-red-600"></div>
+                        <span class="text-neon-rose font-bold">Max</span>
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+
+                <!-- Blending Slider and Diagnostic Readouts -->
+                <div class="space-y-4">
+                  <!-- Opacity Control Slider -->
+                  <div class="bg-medDark-bg/50 border border-medDark-border/50 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-center space-x-3">
+                      <div class="p-2 rounded bg-neon-cyan/10 text-neon-cyan">
+                        <i data-lucide="sliders" class="w-4 h-4"></i>
+                      </div>
+                      <div>
+                        <p class="text-xs font-orbitron uppercase tracking-widest text-white">Grad-CAM Overlay Blend</p>
+                        <p class="text-[10px] text-slate-400">Adjust the transparency of the Neural attention heatmap</p>
+                      </div>
+                    </div>
+                    <div class="flex items-center space-x-3 flex-1 max-w-xs justify-end">
+                      <span class="text-[10px] font-mono text-slate-500">RAW</span>
+                      <input type="range" id="opacity-slider" min="0" max="100" value="70" oninput="updateBlendOpacity()" class="w-full h-1 bg-medDark-border rounded-lg appearance-none cursor-pointer accent-neon-cyan" />
+                      <span class="text-[10px] font-mono text-neon-cyan">CAM</span>
+                      <span id="slider-percent" class="text-xs font-mono font-bold text-slate-300 w-10 text-right">70%</span>
+                    </div>
+                  </div>
+
+                  <!-- Telemetry Stats Panel & Clinical Advice -->
+                  <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                    
+                    <!-- Metrics panel -->
+                    <div class="md:col-span-5 bg-medDark-terminal border border-medDark-border/60 rounded-xl p-4 flex flex-col justify-center space-y-3">
+                      <div class="text-center md:text-left">
+                        <span class="text-[9px] font-orbitron text-slate-500 uppercase tracking-widest block">Predicted Class Profile</span>
+                        <span id="result-class-badge" class="text-3xl font-orbitron font-extrabold text-neon-rose tracking-wider block mt-1">CNV</span>
+                      </div>
+                      <div class="h-[1px] bg-medDark-border/50"></div>
+                      <div class="flex justify-between items-center text-xs font-outfit">
+                        <span class="text-slate-400">Neural Confidence:</span>
+                        <span id="result-confidence" class="font-orbitron font-bold text-white text-base">99.82%</span>
+                      </div>
+                    </div>
+
+                    <!-- Medical Writeup -->
+                    <div class="md:col-span-7 bg-medDark-bg/60 border border-medDark-border/40 rounded-xl p-4 flex flex-col justify-center">
+                      <div class="flex items-center space-x-2 text-xs font-orbitron text-slate-300 mb-1">
+                        <i data-lucide="stethoscope" class="w-4 h-4 text-neon-cyan"></i>
+                        <span>Pathological Findings</span>
+                      </div>
+                      <p id="result-description" class="text-xs text-slate-300 leading-relaxed font-outfit">
+                        The neural network detected significant hyper-reflective projections and Bruch's membrane disruption, suggesting active subretinal neovascular leakage.
+                      </p>
+                      <div class="mt-2 text-[10px] font-mono text-slate-500" id="result-referral">
+                        RECOMMENDED PROTOCOL: Immediate referral to retinal specialist for angiographic confirmation.
+                      </div>
+                    </div>
+
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+          
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- Section: Performance Dashboard -->
+    <section id="performance" class="scroll-mt-24 space-y-8">
+      
+      <!-- Section Title -->
+      <div class="border-b border-medDark-border/60 pb-6">
+        <h2 class="text-2xl sm:text-3xl font-orbitron font-extrabold text-white tracking-wide flex items-center gap-3">
+          <i data-lucide="bar-chart-3" class="text-neon-cyan w-8 h-8"></i>
+          CNN Performance Dashboard
+        </h2>
+        <p class="text-sm font-outfit text-slate-400 mt-1">Empirical project metrics and telemetry captured during MATLAB custom training sequences.</p>
+      </div>
+
+      <!-- Metric Grid (3 Cards) -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        
+        <!-- Card 1: Accuracy -->
+        <div class="bg-medDark-card border border-medDark-border rounded-xl p-6 relative overflow-hidden group hover:border-neon-cyan/50 hover:shadow-cyan transition-all duration-300">
+          <div class="absolute top-[-30%] right-[-10%] w-24 h-24 rounded-full bg-[#10b981]/5 blur-lg pointer-events-none group-hover:bg-[#10b981]/15 transition-all"></div>
+          <div class="flex items-center justify-between mb-4">
+            <div class="p-3 rounded-lg bg-neon-emerald/10 text-neon-emerald">
+              <i data-lucide="target" class="w-6 h-6"></i>
+            </div>
+            <span class="text-xs font-mono text-slate-500">TRAINING_ACC</span>
+          </div>
+          <div class="space-y-1">
+            <span class="text-xs font-orbitron text-slate-400 uppercase tracking-wider block">Model Classification Accuracy</span>
+            <div class="flex items-baseline space-x-2">
+              <span class="text-4xl font-orbitron font-black text-white">60.0%</span>
+              <span class="text-xs text-neon-emerald font-semibold font-outfit">Custom CNN</span>
+            </div>
+          </div>
+          <p class="text-xs text-slate-400 mt-4 leading-relaxed font-outfit">
+            A balanced classification ceiling achieved via custom layer tuning. Rather than deploying massive transfer-learning models (like ResNet50) that act as opaque black boxes, this lightweight CNN is optimized for layer-wise transparency and interpretability in engineering studies.
+          </p>
+          
+          <!-- Accuracy curve mock SVG decoration -->
+          <div class="mt-4 pt-4 border-t border-medDark-border/60">
+            <span class="text-[9px] font-mono text-slate-500 uppercase tracking-widest block mb-2">Validation Accuracy Curve</span>
+            <svg viewBox="0 0 300 60" class="w-full h-12 text-neon-emerald overflow-visible">
+              <path d="M 0 50 L 30 45 L 60 41 L 90 35 L 120 28 L 150 25 L 180 20 L 210 18 L 240 15 L 270 14 L 300 14" fill="none" stroke="currentColor" stroke-width="2" class="opacity-90"></path>
+              <circle cx="300" cy="14" r="3" fill="currentColor" class="animate-pulse"></circle>
+              <!-- Faint grid line -->
+              <line x1="0" y1="50" x2="300" y2="50" stroke="#1E2F50" stroke-dasharray="3,3"></line>
+              <line x1="0" y1="14" x2="300" y2="14" stroke="#1E2F50" stroke-dasharray="3,3" class="opacity-60"></line>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Card 2: Training Time -->
+        <div class="bg-medDark-card border border-medDark-border rounded-xl p-6 relative overflow-hidden group hover:border-neon-cyan/50 hover:shadow-cyan transition-all duration-300">
+          <div class="absolute top-[-30%] right-[-10%] w-24 h-24 rounded-full bg-[#f59e0b]/5 blur-lg pointer-events-none group-hover:bg-[#f59e0b]/15 transition-all"></div>
+          <div class="flex items-center justify-between mb-4">
+            <div class="p-3 rounded-lg bg-neon-amber/10 text-neon-amber">
+              <i data-lucide="clock" class="w-6 h-6"></i>
+            </div>
+            <span class="text-xs font-mono text-slate-500">SYSTEM_EPOCHS</span>
+          </div>
+          <div class="space-y-1">
+            <span class="text-xs font-orbitron text-slate-400 uppercase tracking-wider block">Single-CPU Training Time</span>
+            <div class="flex items-baseline space-x-2">
+              <span class="text-4xl font-orbitron font-black text-white">33 Min</span>
+              <span class="text-xs text-neon-amber font-semibold font-outfit">10 Epochs</span>
+            </div>
+          </div>
+          <p class="text-xs text-slate-400 mt-4 leading-relaxed font-outfit">
+            Trained on a standard local CPU system to simulate resource-constrained educational environments. Model optimization parameters were adjusted to manage memory paging, featuring a batch size of 64 and a constant learning rate of 0.001.
+          </p>
+
+          <!-- Training loss mock SVG curve decoration -->
+          <div class="mt-4 pt-4 border-t border-medDark-border/60">
+            <span class="text-[9px] font-mono text-slate-500 uppercase tracking-widest block mb-2">Cross-Entropy Training Loss</span>
+            <svg viewBox="0 0 300 60" class="w-full h-12 text-neon-amber overflow-visible">
+              <path d="M 0 10 L 30 18 L 60 22 L 90 28 L 120 34 L 150 38 L 180 43 L 210 45 L 240 47 L 270 48 L 300 49" fill="none" stroke="currentColor" stroke-width="2" class="opacity-90"></path>
+              <circle cx="300" cy="49" r="3" fill="currentColor" class="animate-pulse"></circle>
+              <!-- Faint grid line -->
+              <line x1="0" y1="10" x2="300" y2="10" stroke="#1E2F50" stroke-dasharray="3,3" class="opacity-60"></line>
+              <line x1="0" y1="50" x2="300" y2="50" stroke="#1E2F50" stroke-dasharray="3,3"></line>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Card 3: Dataset Size -->
+        <div class="bg-medDark-card border border-medDark-border rounded-xl p-6 relative overflow-hidden group hover:border-neon-cyan/50 hover:shadow-cyan transition-all duration-300">
+          <div class="absolute top-[-30%] right-[-10%] w-24 h-24 rounded-full bg-[#00f2fe]/5 blur-lg pointer-events-none group-hover:bg-[#00f2fe]/15 transition-all"></div>
+          <div class="flex items-center justify-between mb-4">
+            <div class="p-3 rounded-lg bg-neon-cyan/10 text-neon-cyan">
+              <i data-lucide="database" class="w-6 h-6"></i>
+            </div>
+            <span class="text-xs font-mono text-slate-500">DATAFEED_Kermany</span>
+          </div>
+          <div class="space-y-1">
+            <span class="text-xs font-orbitron text-slate-400 uppercase tracking-wider block">Consolidated Dataset</span>
+            <div class="flex items-baseline space-x-2">
+              <span class="text-4xl font-orbitron font-black text-white">80,000+</span>
+              <span class="text-xs text-neon-cyan font-semibold font-outfit">OCT Scans</span>
+            </div>
+          </div>
+          <p class="text-xs text-slate-400 mt-4 leading-relaxed font-outfit">
+            Constructed using the highly acclaimed Kermany Retinal OCT dataset. Raw scans undergo bilinear interpolation downsampling to 224x224 pixels and horizontal flipping data augmentations to protect model generalization and prevent overfitting.
+          </p>
+
+          <!-- Class distribution visualizer -->
+          <div class="mt-4 pt-4 border-t border-medDark-border/60">
+            <span class="text-[9px] font-mono text-slate-500 uppercase tracking-widest block mb-2">Class Distribution Share</span>
+            <div class="space-y-1.5">
+              <div class="flex items-center text-[8px] font-mono">
+                <span class="w-12 text-slate-400">CNV</span>
+                <div class="flex-1 bg-medDark-border h-1.5 rounded overflow-hidden">
+                  <div class="bg-neon-rose h-full rounded" style="width: 32%"></div>
+                </div>
+                <span class="w-8 text-right text-slate-400 ml-1">32%</span>
+              </div>
+              <div class="flex items-center text-[8px] font-mono">
+                <span class="w-12 text-slate-400">DME</span>
+                <div class="flex-1 bg-medDark-border h-1.5 rounded overflow-hidden">
+                  <div class="bg-neon-amber h-full rounded" style="width: 20%"></div>
+                </div>
+                <span class="w-8 text-right text-slate-400 ml-1">20%</span>
+              </div>
+              <div class="flex items-center text-[8px] font-mono">
+                <span class="w-12 text-slate-400">DRUSEN</span>
+                <div class="flex-1 bg-medDark-border h-1.5 rounded overflow-hidden">
+                  <div class="bg-neon-cyan h-full rounded" style="width: 18%"></div>
+                </div>
+                <span class="w-8 text-right text-slate-400 ml-1">18%</span>
+              </div>
+              <div class="flex items-center text-[8px] font-mono">
+                <span class="w-12 text-slate-400">NORMAL</span>
+                <div class="flex-1 bg-medDark-border h-1.5 rounded overflow-hidden">
+                  <div class="bg-neon-emerald h-full rounded" style="width: 30%"></div>
+                </div>
+                <span class="w-8 text-right text-slate-400 ml-1">30%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- Section: Model Architecture -->
+    <section id="architecture" class="scroll-mt-24 space-y-8">
+      
+      <!-- Section Title -->
+      <div class="border-b border-medDark-border/60 pb-6">
+        <h2 class="text-2xl sm:text-3xl font-orbitron font-extrabold text-white tracking-wide flex items-center gap-3">
+          <i data-lucide="layers" class="text-neon-cyan w-8 h-8"></i>
+          Neural Network Architecture Explorer
+        </h2>
+        <p class="text-sm font-outfit text-slate-400 mt-1">Interactive schematic showing the custom CNN layers designed in MATLAB and details about mathematical tensor shapes.</p>
+      </div>
+
+      <!-- Architecture Block Diagram Layout -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Left 8 cols: Interactive flowchart -->
+        <div class="lg:col-span-8 space-y-4">
+          <div class="bg-medDark-card border border-medDark-border rounded-xl p-6 overflow-x-auto">
+            <div class="min-w-[650px] flex items-center justify-between relative py-6">
+              
+              <!-- Connection Line (SVG in background) -->
+              <svg class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-1 w-full pointer-events-none z-0" xmlns="http://www.w3.org/2000/svg">
+                <line x1="0" y1="50%" x2="100%" y2="50%" stroke="#1E2F50" stroke-width="2" stroke-dasharray="6,6"></line>
+              </svg>
+
+              <!-- Node 1: Input -->
+              <div onclick="selectLayer('input')" id="node-input" class="layer-node relative z-10 w-24 h-24 rounded-xl bg-medDark-bg border-2 border-neon-cyan text-center p-2 flex flex-col justify-between cursor-pointer hover:shadow-cyan hover:scale-105 transition-all duration-300">
+                <span class="text-[9px] font-orbitron text-neon-cyan tracking-wider font-semibold">INPUT</span>
+                <div class="flex-1 flex items-center justify-center">
+                  <i data-lucide="image" class="w-6 h-6 text-slate-300"></i>
+                </div>
+                <span class="text-[9px] font-mono text-slate-400">224x224x1</span>
+              </div>
+
+              <!-- Connector icon -->
+              <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500 z-10"></i>
+
+              <!-- Node 2: Conv Block 1 -->
+              <div onclick="selectLayer('conv1')" id="node-conv1" class="layer-node relative z-10 w-28 h-28 rounded-xl bg-medDark-bg border border-medDark-border text-center p-2 flex flex-col justify-between cursor-pointer hover:border-neon-cyan hover:scale-105 transition-all duration-300">
+                <span class="text-[9px] font-orbitron text-slate-400 tracking-wider font-semibold">CONV_1 + RELU</span>
+                <div class="flex-1 flex items-center justify-center">
+                  <div class="flex space-x-0.5">
+                    <span class="w-1.5 h-6 bg-neon-cyan rounded-full animate-pulse"></span>
+                    <span class="w-1.5 h-6 bg-neon-cyan/60 rounded-full"></span>
+                    <span class="w-1.5 h-6 bg-neon-cyan/20 rounded-full"></span>
+                  </div>
+                </div>
+                <span class="text-[9px] font-mono text-slate-400">224x224x16</span>
+              </div>
+
+              <!-- Connector icon -->
+              <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500 z-10"></i>
+
+              <!-- Node 3: Pool 1 -->
+              <div onclick="selectLayer('pool1')" id="node-pool1" class="layer-node relative z-10 w-24 h-24 rounded-xl bg-medDark-bg border border-medDark-border text-center p-2 flex flex-col justify-between cursor-pointer hover:border-neon-cyan hover:scale-105 transition-all duration-300">
+                <span class="text-[9px] font-orbitron text-slate-400 tracking-wider font-semibold">MAX_POOL_1</span>
+                <div class="flex-1 flex items-center justify-center">
+                  <i data-lucide="minimize" class="w-6 h-6 text-slate-300"></i>
+                </div>
+                <span class="text-[9px] font-mono text-slate-400">112x112x16</span>
+              </div>
+
+              <!-- Connector icon -->
+              <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500 z-10"></i>
+
+              <!-- Node 4: Conv Block 2 -->
+              <div onclick="selectLayer('conv2')" id="node-conv2" class="layer-node relative z-10 w-28 h-28 rounded-xl bg-medDark-bg border border-medDark-border text-center p-2 flex flex-col justify-between cursor-pointer hover:border-neon-cyan hover:scale-105 transition-all duration-300">
+                <span class="text-[9px] font-orbitron text-slate-400 tracking-wider font-semibold">CONV_2 + RELU</span>
+                <div class="flex-1 flex items-center justify-center">
+                  <div class="flex space-x-0.5">
+                    <span class="w-1.5 h-8 bg-neon-blue rounded-full"></span>
+                    <span class="w-1.5 h-8 bg-neon-blue/60 rounded-full animate-pulse"></span>
+                    <span class="w-1.5 h-8 bg-neon-blue/20 rounded-full"></span>
+                  </div>
+                </div>
+                <span class="text-[9px] font-mono text-slate-400">112x112x32</span>
+              </div>
+
+              <!-- Connector icon -->
+              <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500 z-10"></i>
+
+              <!-- Node 5: Pool 2 -->
+              <div onclick="selectLayer('pool2')" id="node-pool2" class="layer-node relative z-10 w-24 h-24 rounded-xl bg-medDark-bg border border-medDark-border text-center p-2 flex flex-col justify-between cursor-pointer hover:border-neon-cyan hover:scale-105 transition-all duration-300">
+                <span class="text-[9px] font-orbitron text-slate-400 tracking-wider font-semibold">MAX_POOL_2</span>
+                <div class="flex-1 flex items-center justify-center">
+                  <i data-lucide="minimize-2" class="w-6 h-6 text-slate-300"></i>
+                </div>
+                <span class="text-[9px] font-mono text-slate-400">56x56x32</span>
+              </div>
+
+              <!-- Connector icon -->
+              <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500 z-10"></i>
+
+              <!-- Node 6: Dense + Softmax -->
+              <div onclick="selectLayer('dense')" id="node-dense" class="layer-node relative z-10 w-24 h-24 rounded-xl bg-medDark-bg border border-medDark-border text-center p-2 flex flex-col justify-between cursor-pointer hover:border-neon-cyan hover:scale-105 transition-all duration-300">
+                <span class="text-[9px] font-orbitron text-slate-400 tracking-wider font-semibold">DENSE (FC)</span>
+                <div class="flex-1 flex items-center justify-center">
+                  <i data-lucide="grid" class="w-6 h-6 text-slate-300"></i>
+                </div>
+                <span class="text-[9px] font-mono text-slate-400">4 Classes</span>
+              </div>
+
+            </div>
+          </div>
+          <div class="text-xs text-slate-400 font-outfit text-center italic bg-medDark-card/30 py-2 border border-medDark-border/30 rounded-lg">
+            Tip: Click on any architecture node block above to examine its dimensions, mathematical function, and corresponding MATLAB implementation script!
+          </div>
+        </div>
+
+        <!-- Right 4 cols: Interactive Details Display Panel -->
+        <div class="lg:col-span-4">
+          <div class="bg-medDark-card border border-medDark-border rounded-xl p-6 h-full flex flex-col justify-between glow-border" id="layer-details-panel">
+            
+            <div class="space-y-4">
+              <div class="flex justify-between items-center">
+                <span class="text-xs font-mono text-slate-500" id="det-layer-id">LAYER_01_INPUT</span>
+                <span class="text-[10px] font-orbitron text-neon-cyan uppercase tracking-wider bg-neon-cyan/10 border border-neon-cyan/20 px-2.5 py-0.5 rounded" id="det-layer-type">IMAGE_INPUT</span>
+              </div>
+              <h3 class="text-lg font-orbitron font-extrabold text-white" id="det-layer-title">Retinal Image Input Layer</h3>
+              <p class="text-xs text-slate-300 leading-relaxed font-outfit" id="det-layer-desc">
+                Receives the primary gray-scale Optical Coherence Tomography (OCT) scan. The inputs are normalized and resized to feed into down-stream 2D spatial feature convolutions.
+              </p>
+              
+              <!-- Parameters table -->
+              <div class="bg-medDark-terminal border border-medDark-border/60 rounded-lg p-3 font-mono text-[10px] space-y-1.5">
+                <div class="flex justify-between border-b border-medDark-border/40 pb-1.5">
+                  <span class="text-slate-500">Tensor Dimension:</span>
+                  <span class="text-slate-200 font-bold" id="det-tensor-shape">224 x 224 x 1</span>
+                </div>
+                <div class="flex justify-between border-b border-medDark-border/40 pb-1.5">
+                  <span class="text-slate-500">Data Type:</span>
+                  <span class="text-slate-200" id="det-datatype">Single-Channel Intensity</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-500">Learnable Parameters:</span>
+                  <span class="text-neon-cyan" id="det-learnables">0 (Static)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Code block -->
+            <div class="space-y-2 mt-6">
+              <div class="flex items-center space-x-2 text-[10px] font-orbitron text-slate-400">
+                <i data-lucide="code" class="w-3.5 h-3.5 text-neon-cyan"></i>
+                <span>MATLAB LAYER DEFINITION</span>
+              </div>
+              <pre class="bg-medDark-terminal border border-medDark-border/60 rounded-lg p-3 text-[10px] font-mono text-neon-cyan overflow-x-auto" id="det-code-block">imageInputLayer([224 224 1], 'Name', 'oct_input')</pre>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- Section: Explainable AI -->
+    <section id="explainable-ai" class="scroll-mt-24 space-y-8">
+      
+      <!-- Section Title -->
+      <div class="border-b border-medDark-border/60 pb-6">
+        <h2 class="text-2xl sm:text-3xl font-orbitron font-extrabold text-white tracking-wide flex items-center gap-3">
+          <i data-lucide="eye-off" class="text-neon-cyan w-8 h-8"></i>
+          Explainable AI (XAI) & Grad-CAM Integration
+        </h2>
+        <p class="text-sm font-outfit text-slate-400 mt-1">Understanding the mechanics of clinical interpretability and why visual activation layers protect trust.</p>
+      </div>
+
+      <!-- XAI explanation content -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+        
+        <!-- Left Side: Conceptual diagram -->
+        <div class="md:col-span-5 bg-medDark-card border border-medDark-border rounded-xl p-6 relative overflow-hidden flex flex-col justify-center items-center h-80">
+          
+          <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#00f2fe_1px,transparent_1px)] [background-size:16px_16px]"></div>
+          
+          <!-- Neural visual grid representation -->
+          <div class="relative z-10 w-full max-w-xs space-y-6">
+            <div class="flex items-center justify-between">
+              <div class="flex flex-col items-center">
+                <div class="w-10 h-10 rounded border border-medDark-border bg-slate-900 flex items-center justify-center text-[10px] font-bold text-slate-400">OCT</div>
+                <span class="text-[8px] font-mono text-slate-500 mt-1">Input Image</span>
+              </div>
+              <i data-lucide="arrow-right" class="w-4 h-4 text-slate-500"></i>
+              <div class="flex flex-col items-center">
+                <div class="w-12 h-12 rounded bg-neon-blue/10 border border-neon-blue/40 flex flex-col items-center justify-center p-1">
+                  <div class="flex space-x-0.5">
+                    <span class="w-1 h-3 bg-neon-blue rounded"></span>
+                    <span class="w-1 h-3 bg-neon-blue rounded"></span>
+                    <span class="w-1 h-3 bg-neon-blue rounded"></span>
+                  </div>
+                  <span class="text-[7px] font-mono text-neon-blue mt-1">Conv_Last</span>
+                </div>
+                <span class="text-[8px] font-mono text-slate-500 mt-1">Feature Maps</span>
+              </div>
+              <i data-lucide="arrow-right" class="w-4 h-4 text-slate-500"></i>
+              <div class="flex flex-col items-center">
+                <div class="w-10 h-10 rounded bg-neon-rose/10 border border-neon-rose/40 flex items-center justify-center font-bold text-[9px] text-neon-rose">CNV</div>
+                <span class="text-[8px] font-mono text-slate-500 mt-1">Class Score</span>
+              </div>
+            </div>
+
+            <!-- Gradient feedback loop -->
+            <div class="relative border-t border-dashed border-medDark-border pt-4 flex flex-col items-center">
+              <div class="absolute top-[-9px] bg-medDark-card px-2 text-[8px] font-mono text-neon-cyan uppercase tracking-wider">Backpropagation Flow</div>
+              <div class="w-full flex items-center justify-around">
+                <i data-lucide="arrow-left" class="w-4 h-4 text-neon-cyan animate-pulse"></i>
+                <span class="text-[9px] font-mono text-neon-cyan font-bold tracking-wide">Gradient of Score relative to Conv_Last</span>
+                <i data-lucide="arrow-left" class="w-4 h-4 text-neon-cyan animate-pulse"></i>
+              </div>
+              
+              <!-- Result heatmap thumbnail -->
+              <div class="mt-4 w-28 h-10 rounded border border-neon-cyan/30 bg-gradient-to-r from-blue-900/50 via-red-900/50 to-blue-900/50 flex items-center justify-center text-[9px] font-orbitron uppercase tracking-widest text-white shadow-cyan font-bold">
+                Grad-CAM Map
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Right Side: Details text -->
+        <div class="md:col-span-7 space-y-6">
+          <div class="inline-flex items-center space-x-2 bg-neon-cyan/10 border border-neon-cyan/30 text-neon-cyan rounded-lg px-3 py-1 text-xs font-orbitron">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+            <span>CLINICAL DECISION SUPPORT SYSTEM (CDSS)</span>
+          </div>
+
+          <h3 class="text-2xl font-orbitron font-extrabold text-white">Why Grad-CAM Matters for Clinical Trust</h3>
+          
+          <div class="space-y-4 text-sm font-outfit text-slate-300 leading-relaxed font-light">
+            <p>
+              Deep Convolutional Networks are notoriously famous for operating as "black boxes." When diagnosing serious, sight-threatening retinal diseases such as <strong class="text-neon-rose">Choroidal Neovascularization (CNV)</strong> or <strong class="text-neon-amber">Diabetic Macular Edema (DME)</strong>, a simple percentage-based score (e.g., "98% CNV") is insufficient for a professional ophthalmologist. Clinicians must understand **why** the network made that decision and **where** it detected pathological structural damage.
+            </p>
+            <p>
+              **Grad-CAM (Gradient-weighted Class Activation Mapping)** solves this by utilizing the gradients of the final diagnostic score flowing into the last convolutional layer of our custom CNN. Since the final convolutional layers retain the spatial feature coordinates, these gradients are averaged to compute a pixel-intensity weight map. This maps directly back to the original scan coordinate space, illuminating the exact physical tissue clusters (such as fluid cavities, pigment lifts, or drusen deposits) that drove the classification.
+            </p>
+            <p>
+              This level of architectural explainability fosters deep clinical trust, enabling doctors to verify that the artificial intelligence is identifying actual medical pathology rather than arbitrary scanning artifacts or camera noise.
+            </p>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-medDark-border/60 bg-medDark-terminal/80 py-12 relative z-10 text-center font-outfit text-slate-400 text-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+      <div class="flex justify-center space-x-6">
+        <span class="flex items-center gap-1.5"><i data-lucide="award" class="w-4 h-4 text-neon-cyan"></i> Course 22CTE48</span>
+        <span class="text-slate-600">|</span>
+        <span class="flex items-center gap-1.5"><i data-lucide="graduation-cap" class="w-4 h-4 text-neon-cyan"></i> Computational Tools for Engineers</span>
+        <span class="text-slate-600">|</span>
+        <span class="flex items-center gap-1.5"><i data-lucide="shield-alert" class="w-4 h-4 text-neon-amber"></i> Educational Project</span>
+      </div>
+      <p class="max-w-2xl mx-auto text-slate-500 font-light text-[11px] leading-relaxed">
+        DISCLAIMER: This software is a simulated diagnostic dashboard designed as an engineering coursework deliverable for course 22CTE48 (Team 15). It has not been approved by the FDA or EMA for diagnostic use. All medical claims are simulated representations for academic evaluation.
+      </p>
+      <p class="pt-4 border-t border-medDark-border/20 text-[10px] font-orbitron tracking-widest text-slate-500 uppercase">
+        © 2026 Computational Tools for Engineers (22CTE48) - Team 15. All Rights Reserved.
+      </p>
+    </div>
+  </footer>
+
+  <!-- Web Application Scripts -->
+  <script>
+    // Initialize icons
+    lucide.createIcons();
+
+    // ----------------------------------------------------
+    // GLOBAL STATE & DATA SCHEMAS
+    // ----------------------------------------------------
+    let currentSelectedPreset = null;
+    let uploadedFile = null;
+    let analysisInProgress = false;
+    let activeResultData = null;
+    let engineMode = 'sim'; // 'sim' or 'live'
+    
+    function setEngineMode(mode) {
+      if (analysisInProgress) return;
+      engineMode = mode;
+      
+      const btnSim = document.getElementById('engine-sim');
+      const btnLive = document.getElementById('engine-live');
+      const liveDot = document.getElementById('live-dot');
+      
+      if (mode === 'sim') {
+        btnSim.className = "px-3 py-1.5 rounded-md bg-neon-cyan text-medDark-bg font-bold tracking-wide transition-all duration-200";
+        btnLive.className = "px-3 py-1.5 rounded-md text-slate-400 hover:text-white transition-all duration-200 flex items-center gap-1.5";
+        liveDot.className = "w-1.5 h-1.5 rounded-full bg-slate-500";
+        logConsole("INF: Switched diagnostic backend to [Local High-Fidelity Simulation] mode.");
+      } else {
+        btnSim.className = "px-3 py-1.5 rounded-md text-slate-400 hover:text-white transition-all duration-200";
+        btnLive.className = "px-3 py-1.5 rounded-md bg-neon-cyan text-medDark-bg font-bold tracking-wide transition-all duration-200 flex items-center gap-1.5";
+        liveDot.className = "w-1.5 h-1.5 rounded-full bg-neon-emerald animate-pulse";
+        
+        logConsole("INF: Contacting MATLAB Local Gateway Server... checking http://localhost:5000/status...");
+        
+        // Ping Python gateway
+        fetch('http://localhost:5000/status')
+          .then(res => {
+            if (!res.ok) throw new Error("Offline");
+            return res.json();
+          })
+          .then(data => {
+            logConsole("SUCCESS: MATLAB local gateway server is ONLINE!", "text-neon-emerald font-bold");
+            logConsole(`MSG: ${data.message}`, "text-slate-400");
+            liveDot.className = "w-1.5 h-1.5 rounded-full bg-neon-emerald shadow-[0_0_8px_#10b981]";
+          })
+          .catch(err => {
+            logConsole("WARNING: MATLAB gateway server at http://localhost:5000 is OFFLINE.", "text-neon-amber font-bold");
+            logConsole("CMD: Run 'python matlab_gateway.py' in your terminal to start the live bridge.", "text-neon-cyan");
+            liveDot.className = "w-1.5 h-1.5 rounded-full bg-neon-rose shadow-[0_0_8px_#f43f5e]";
+            
+            // Switch back to simulation mode
+            setTimeout(() => { setEngineMode('sim'); }, 3500);
+          });
+      }
+    }
+
+    // Presets definitions for procedural drawing coordinates
+    const PRESSETS = {
+      cnv: {
+        title: "Choroidal Neovascularization (CNV)",
+        class: "CNV",
+        confidence: "99.82%",
+        description: "Subretinal fluid accumulation accompanied by significant hyper-reflective neovascular membranes projecting through broken segments of the Retinal Pigment Epithelium (RPE) layer.",
+        protocol: "CRITICAL: Urgent referral to vitreoretinal surgeon for anti-VEGF therapeutic review.",
+        logType: "Pathological CNV"
+      },
+      dme: {
+        title: "Diabetic Macular Edema (DME)",
+        class: "DME",
+        confidence: "97.45%",
+        description: "Thickened outer nuclear and plexiform layers hosting prominent, dark circular intraretinal cystoid fluid cavities. Retina showing general structural swelling.",
+        protocol: "HIGH PRIORITY: Monitor diabetic control metrics. Refer for macular photocoagulation or anti-VEGF considerations.",
+        logType: "Pathological DME"
+      },
+      drusen: {
+        title: "Drusen Deposits",
+        class: "DRUSEN",
+        confidence: "98.11%",
+        description: "Multiple dome-shaped hyper-reflective pigment elevations resting on Bruch's membrane, causing distinct waves along the outer photoreceptor segment layers.",
+        protocol: "ROUTINE: Dry-AMD monitoring. Recommend Areds-2 clinical supplements and baseline Amsler grid self-assessment.",
+        logType: "Pathological DRUSEN"
+      },
+      normal: {
+        title: "Normal Retinal Anatomy",
+        class: "NORMAL",
+        confidence: "99.91%",
+        description: "Intact, parallel horizontal anatomical layer boundaries. No subretinal fluid leakage, no drusen elevations, and a continuous healthy photoreceptor boundary structure.",
+        protocol: "MONITOR: Annual comprehensive ophthalmic screening recommended.",
+        logType: "Healthy Normal Scan"
+      }
+    };
+    
+    // Safety alias to prevent ReferenceErrors from spelling variations
+    const PRESSSETS = PRESSETS;
+
+    // Layer Node Descriptions for the interactive architecture explorer
+    const LAYER_DETAILS = {
+      input: {
+        id: "LAYER_01_INPUT",
+        type: "IMAGE_INPUT",
+        title: "Retinal Image Input Layer",
+        desc: "Receives the raw high-resolution Optical Coherence Tomography (OCT) scan. The input tensor is normalized and downsampled into a single-channel gray-scale space suitable for layer convolvers.",
+        tensor: "224 x 224 x 1",
+        datatype: "Single-Channel Intensity (Gray)",
+        learnables: "0 (Static Input)",
+        code: "imageInputLayer([224 224 1], 'Name', 'oct_input')"
+      },
+      conv1: {
+        id: "LAYER_02_CONV1",
+        type: "CONVOLUTION_2D",
+        title: "2D Feature Convolution Layer 1",
+        desc: "Applies 16 unique sliding kernel filters of dimensions 3x3. It extracts primitive structural edges, horizontal boundary changes, and noise-speckle boundaries, followed by non-linear ReLU clipping.",
+        tensor: "224 x 224 x 16",
+        datatype: "Rectified Feature Map Stack",
+        learnables: "160 (Weights & Biases)",
+        code: "convolution2dLayer(3, 16, 'Padding', 'same', 'Name', 'conv_1')\nreluLayer('Name', 'relu_1')"
+      },
+      pool1: {
+        id: "LAYER_03_POOL1",
+        type: "MAX_POOLING_2D",
+        title: "2D Max-Pooling Layer 1",
+        desc: "Reduces spatial tensor dimensionality by a factor of 2 using a 2x2 sliding window with stride 2. This abstracts extracted features, makes them spatially invariant, and lowers memory overhead.",
+        tensor: "112 x 112 x 16",
+        datatype: "Downsampled Feature Maps",
+        learnables: "0 (Static Downsampling)",
+        code: "maxPooling2dLayer(2, 'Stride', 2, 'Name', 'pool_1')"
+      },
+      conv2: {
+        id: "LAYER_04_CONV2",
+        type: "CONVOLUTION_2D",
+        title: "2D Feature Convolution Layer 2",
+        desc: "Extracts deeper hierarchical representations using 32 kernel filters of dimension 3x3. It focuses on complex layer curves, subretinal pocket domes, fluid cyst voids, and drusen peaks.",
+        tensor: "112 x 112 x 32",
+        datatype: "Deep Rectified Feature Stack",
+        learnables: "4,640 (Weights & Biases)",
+        code: "convolution2dLayer(3, 32, 'Padding', 'same', 'Name', 'conv_2')\nreluLayer('Name', 'relu_2')"
+      },
+      pool2: {
+        id: "LAYER_05_POOL2",
+        type: "MAX_POOLING_2D",
+        title: "2D Max-Pooling Layer 2",
+        desc: "Applies a final 2x2 max pool operation to further compress spatial details down to a 56x56 footprint, reinforcing layer translation invariance.",
+        tensor: "56 x 56 x 32",
+        datatype: "Deep Downsampled Feature Maps",
+        learnables: "0 (Static Downsampling)",
+        code: "maxPooling2dLayer(2, 'Stride', 2, 'Name', 'pool_2')"
+      },
+      dense: {
+        id: "LAYER_06_DENSE",
+        type: "FULLY_CONNECTED",
+        title: "Fully Connected & Softmax Output",
+        desc: "Flattens the deep 56x56x32 feature map and aggregates all activations into a 4-element diagnostic output vector. A Softmax function scales elements to output standard clinical class probabilities.",
+        tensor: "1 x 1 x 4",
+        datatype: "Diagnostic Probability Distribution",
+        learnables: "401,412 (Fully Connected Weights)",
+        code: "fullyConnectedLayer(4, 'Name', 'fc_output')\nsoftmaxLayer('Name', 'softmax')\nclassificationLayer('Name', 'class_output')"
+      }
+    };
+
+    // ----------------------------------------------------
+    // FILE UPLOAD AND PRESETS HANDLING
+    // ----------------------------------------------------
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('file-input');
+    const uploadOverlay = document.getElementById('upload-preview-overlay');
+    const uploadedFilename = document.getElementById('uploaded-filename');
+    const uploadedFilesize = document.getElementById('uploaded-filesize');
+    const consoleLogs = document.getElementById('console-logs');
+
+    // Add drag and drop listeners
+    ['dragenter', 'dragover'].forEach(eventName => {
+      dropzone.addEventListener(eventName, e => {
+        e.preventDefault();
+        dropzone.classList.add('border-neon-cyan', 'bg-medDark-cardHover');
+      }, false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+      dropzone.addEventListener(eventName, e => {
+        e.preventDefault();
+        dropzone.classList.remove('border-neon-cyan', 'bg-medDark-cardHover');
+      }, false);
+    });
+
+    dropzone.addEventListener('drop', e => {
+      const dt = e.dataTransfer;
+      const files = dt.files;
+      if (files && files.length > 0) {
+        handleUploadedFile(files[0]);
+      }
+    });
+
+    fileInput.addEventListener('change', e => {
+      if (fileInput.files && fileInput.files.length > 0) {
+        handleUploadedFile(fileInput.files[0]);
+      }
+    });
+
+    function handleUploadedFile(file) {
+      if (!file.type.match('image.*')) {
+        logConsole("ERR: Invalid file type. Please upload a JPEG or PNG image.", "text-neon-rose");
+        return;
+      }
+      uploadedFile = file;
+      currentSelectedPreset = null; // Clear preset if user uploaded their own
+      
+      // Update UI active buttons
+      clearPresetSelections();
+      
+      // Display upload overlay
+      uploadedFilename.textContent = file.name;
+      uploadedFilesize.textContent = `${(file.size / 1024).toFixed(1)} KB`;
+      uploadOverlay.classList.remove('hidden');
+      
+      logConsole(`INF: Local file successfully loaded [${file.name}]. Ready for analysis run.`);
+    }
+
+    function clearUpload(e) {
+      if (e) e.stopPropagation();
+      uploadedFile = null;
+      fileInput.value = '';
+      uploadOverlay.classList.add('hidden');
+      logConsole("INF: Local file cleared. Standing by.");
+      
+      // If we are currently showing a result, reset it
+      resetViewer();
+    }
+
+    function loadPreset(type) {
+      if (analysisInProgress) return;
+      
+      // If local file was loaded, clear it
+      if (uploadedFile) clearUpload();
+      
+      currentSelectedPreset = type;
+      clearPresetSelections();
+      
+      // Highlight the selected preset button
+      document.getElementById(`btn-${type}`).classList.add('border-neon-cyan', 'bg-medDark-cardHover');
+      
+      logConsole(`INF: Case Preset Loaded: [${PRESSSETS[type].logType}]. Ready to scan.`);
+    }
+
+    function clearPresetSelections() {
+      document.querySelectorAll('.preset-card').forEach(btn => {
+        btn.classList.remove('border-neon-cyan', 'bg-medDark-cardHover');
+      });
+    }
+
+    function resetViewer() {
+      document.getElementById('viewer-placeholder').classList.remove('hidden');
+      document.getElementById('viewer-loading').classList.add('hidden');
+      document.getElementById('viewer-active').classList.add('hidden');
+    }
+
+    // ----------------------------------------------------
+    // CONSOLE TERMINAL UTILS
+    // ----------------------------------------------------
+    function logConsole(message, cssClass = "text-slate-400") {
+      const time = new Date().toLocaleTimeString();
+      const div = document.createElement('div');
+      div.className = cssClass;
+      div.innerHTML = `<span class="text-slate-600">[${time}]</span> ${message}`;
+      consoleLogs.appendChild(div);
+      consoleLogs.scrollTop = consoleLogs.scrollHeight;
+    }
+
+    // ----------------------------------------------------
+    // INTERACTIVE LAYER EXPLORER ACTIONS
+    // ----------------------------------------------------
+    function selectLayer(layerKey) {
+      // De-active previous selections
+      document.querySelectorAll('.layer-node').forEach(node => {
+        node.classList.remove('border-neon-cyan', 'shadow-cyan');
+        node.classList.add('border-medDark-border');
+      });
+
+      // Highlight selected
+      const selectedNode = document.getElementById(`node-${layerKey}`);
+      selectedNode.classList.remove('border-medDark-border');
+      selectedNode.classList.add('border-neon-cyan', 'shadow-cyan');
+
+      // Update Details Card
+      const det = LAYER_DETAILS[layerKey];
+      document.getElementById('det-layer-id').textContent = det.id;
+      
+      const typeSpan = document.getElementById('det-layer-type');
+      typeSpan.textContent = det.type;
+      // Change color based on layer type
+      if (det.type.includes('CONV')) {
+        typeSpan.className = 'text-[10px] font-orbitron text-neon-blue uppercase tracking-wider bg-neon-blue/10 border border-neon-blue/20 px-2.5 py-0.5 rounded';
+      } else if (det.type.includes('INPUT')) {
+        typeSpan.className = 'text-[10px] font-orbitron text-neon-cyan uppercase tracking-wider bg-neon-cyan/10 border border-neon-cyan/20 px-2.5 py-0.5 rounded';
+      } else if (det.type.includes('POOL')) {
+        typeSpan.className = 'text-[10px] font-orbitron text-slate-300 uppercase tracking-wider bg-slate-800/50 border border-slate-700/50 px-2.5 py-0.5 rounded';
+      } else {
+        typeSpan.className = 'text-[10px] font-orbitron text-neon-emerald uppercase tracking-wider bg-neon-emerald/10 border border-neon-emerald/20 px-2.5 py-0.5 rounded';
+      }
+
+      document.getElementById('det-layer-title').textContent = det.title;
+      document.getElementById('det-layer-desc').textContent = det.desc;
+      document.getElementById('det-tensor-shape').textContent = det.tensor;
+      document.getElementById('det-datatype').textContent = det.datatype;
+      document.getElementById('det-learnables').textContent = det.learnables;
+      document.getElementById('det-code-block').textContent = det.code;
+
+      logConsole(`INF: Investigating Network Layer: [${det.id}] details loaded.`);
+    }
+
+    // ----------------------------------------------------
+    // RETINAL PROCEDURAL GENERATION & DRAWING ENGINE
+    // ----------------------------------------------------
+    function generateOCTTexture(ctx, width, height) {
+      // Quick overlay of speckle noise for high clinical fidelity
+      const noiseSize = 64;
+      const noiseCanvas = document.createElement('canvas');
+      noiseCanvas.width = noiseSize;
+      noiseCanvas.height = noiseSize;
+      const nCtx = noiseCanvas.getContext('2d');
+      const imgData = nCtx.createImageData(noiseSize, noiseSize);
+      const data = imgData.data;
+      
+      for (let i = 0; i < data.length; i += 4) {
+        const val = Math.floor(Math.random() * 45); // small gray scale noise
+        data[i] = val;
+        data[i+1] = val;
+        data[i+2] = val;
+        data[i+3] = 40; // low alpha
+      }
+      nCtx.putImageData(imgData, 0, 0);
+      
+      const pattern = ctx.createPattern(noiseCanvas, 'repeat');
+      ctx.fillStyle = pattern;
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    function drawBaseOCTScan(ctx, type, width, height) {
+      ctx.fillStyle = '#05070d';
+      ctx.fillRect(0, 0, width, height);
+      
+      // Draw standard speckle background noise
+      generateOCTTexture(ctx, width, height);
+      
+      // We will define retinal layers using mathematical layers
+      // Layers are stacked vertically. Normal is flat sine-wave. Abnormalities deform paths.
+      const startY = height * 0.28;
+      const thickness = height * 0.52;
+      
+      // A function that returns offset deformity based on x coordinate and pathology
+      const getDeformity = (x) => {
+        if (type === 'cnv') {
+          // Mid-range bump pushing upwards
+          const distance = Math.abs(x - width * 0.5);
+          if (distance < width * 0.25) {
+            const ratio = distance / (width * 0.25);
+            // Bell curve shape
+            return -28 * Math.cos(ratio * Math.PI / 2) * Math.cos(ratio * Math.PI / 2);
+          }
+        } else if (type === 'drusen') {
+          // 3 small periodic hills
+          let dVal = 0;
+          const peakX = [width * 0.35, width * 0.5, width * 0.65];
+          const heights = [-12, -15, -10];
+          const widths = [18, 22, 16];
+          
+          for (let i = 0; i < peakX.length; i++) {
+            const dist = Math.abs(x - peakX[i]);
+            if (dist < widths[i]) {
+              const ratio = dist / widths[i];
+              dVal += heights[i] * Math.cos(ratio * Math.PI / 2);
+            }
+          }
+          return dVal;
+        } else if (type === 'dme') {
+          // Generalized mild swelling overall + ripple deform around cysts
+          const distance = Math.abs(x - width * 0.5);
+          let dVal = 10; // swollen thicker retina overall
+          if (distance < width * 0.35) {
+            // Ripple wave for cysts
+            dVal += 6 * Math.sin(x * 0.08);
+          }
+          return dVal;
+        }
+        
+        // Normal state: very low-amplitude organic curve
+        return 2 * Math.sin(x * 0.02) + 1.5 * Math.cos(x * 0.04);
+      };
+
+      // Let's draw retinal bands
+      const drawLayerBand = (yTopPct, yBottomPct, color1, color2, isGranular = false) => {
+        ctx.beginPath();
+        // Top boundary
+        for (let x = 0; x <= width; x++) {
+          const y = startY + (thickness * yTopPct) + getDeformity(x);
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        // Bottom boundary
+        for (let x = width; x >= 0; x--) {
+          const y = startY + (thickness * yBottomPct) + getDeformity(x);
+          ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        
+        // Fill gradient
+        const grad = ctx.createLinearGradient(0, startY, 0, startY + thickness);
+        grad.addColorStop(0, color1);
+        grad.addColorStop(1, color2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        
+        // Overlay grainy noise on bands
+        if (isGranular) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'source-atop';
+          generateOCTTexture(ctx, width, height);
+          ctx.restore();
+        }
+      };
+
+      // 1. Vitreous Humor (Top)
+      ctx.fillStyle = '#020408';
+      ctx.fillRect(0, 0, width, startY + getDeformity(0));
+      
+      // 2. ILM Line (Inner Limiting Membrane - thin bright line)
+      ctx.beginPath();
+      for (let x = 0; x <= width; x++) {
+        const y = startY + getDeformity(x);
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#9ca3af';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // 3. Inner Retinal Band (NFL, GCL, IPL - medium light gray layers)
+      drawLayerBand(0.01, 0.28, '#1e293b', '#334155', true);
+
+      // 4. Middle Nuclear Layer (INL - dark band)
+      drawLayerBand(0.28, 0.44, '#0f172a', '#1e293b', true);
+
+      // 5. Outer Plexiform Layer (OPL - slightly brighter thin band)
+      drawLayerBand(0.44, 0.50, '#334155', '#475569', false);
+      
+      // 6. Outer Nuclear Layer (ONL - thick very dark band)
+      drawLayerBand(0.50, 0.68, '#080c14', '#0f172a', true);
+
+      // 7. ELM Line (External Limiting Membrane - thin faint line)
+      ctx.beginPath();
+      for (let x = 0; x <= width; x++) {
+        const y = startY + (thickness * 0.68) + getDeformity(x);
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 0.5;
+      ctx.stroke();
+
+      // 8. IS/OS Ellipsoid Junction (highly reflective sharp bright line)
+      ctx.beginPath();
+      for (let x = 0; x <= width; x++) {
+        const y = startY + (thickness * 0.72) + getDeformity(x);
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#f1f5f9';
+      ctx.lineWidth = 2.0;
+      ctx.stroke();
+
+      // 9. RPE (Retinal Pigment Epithelium - thick highly reflective line)
+      // For CNV, RPE is ruptured/distorted at the center
+      if (type === 'cnv') {
+        // Draw CNV broken RPE
+        ctx.beginPath();
+        // Left segment of RPE
+        for (let x = 0; x < width * 0.38; x++) {
+          const y = startY + (thickness * 0.78) + getDeformity(x);
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Right segment of RPE
+        ctx.beginPath();
+        for (let x = Math.floor(width * 0.62); x <= width; x++) {
+          const y = startY + (thickness * 0.78) + getDeformity(x);
+          if (x === Math.floor(width * 0.62)) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Draw Subretinal fluid pocket (very dark fluid space above broken RPE)
+        ctx.beginPath();
+        ctx.ellipse(width * 0.5, startY + thickness * 0.68, width * 0.12, 14, 0, 0, 2 * Math.PI);
+        ctx.fillStyle = '#020305';
+        ctx.fill();
+        ctx.strokeStyle = '#1e293b';
+        ctx.stroke();
+
+        // Draw subretinal choroidal neovascular membrane (irregular grey/white fibers beneath fluid)
+        ctx.beginPath();
+        ctx.moveTo(width * 0.38, startY + (thickness * 0.78));
+        ctx.bezierCurveTo(width * 0.44, startY + (thickness * 0.72), width * 0.56, startY + (thickness * 0.72), width * 0.62, startY + (thickness * 0.78));
+        ctx.bezierCurveTo(width * 0.54, startY + (thickness * 0.88), width * 0.46, startY + (thickness * 0.88), width * 0.38, startY + (thickness * 0.78));
+        ctx.fillStyle = '#475569';
+        ctx.fill();
+        ctx.strokeStyle = '#9ca3af';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      } else {
+        // Flat or drusen RPE (continuous)
+        ctx.beginPath();
+        for (let x = 0; x <= width; x++) {
+          const y = startY + (thickness * 0.78) + getDeformity(x);
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+
+      // 10. DME Fluid Cysts Overlay (Large dark voids inside the layers)
+      if (type === 'dme') {
+        const cysts = [
+          { x: width * 0.35, y: startY + thickness * 0.25, rx: 12, ry: 6 },
+          { x: width * 0.50, y: startY + thickness * 0.35, rx: 16, ry: 9 },
+          { x: width * 0.65, y: startY + thickness * 0.28, rx: 10, ry: 5 },
+          { x: width * 0.44, y: startY + thickness * 0.54, rx: 14, ry: 7 },
+          { x: width * 0.56, y: startY + thickness * 0.56, rx: 11, ry: 6 }
+        ];
+        
+        cysts.forEach(c => {
+          ctx.beginPath();
+          ctx.ellipse(c.x, c.y, c.rx, c.ry, 0, 0, 2 * Math.PI);
+          ctx.fillStyle = '#020306';
+          ctx.fill();
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        });
+      }
+
+      // 11. Choroid (Below RPE - vascular, dark textured region)
+      ctx.beginPath();
+      // Start boundary
+      for (let x = 0; x <= width; x++) {
+        const y = startY + (thickness * 0.81) + getDeformity(x);
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.lineTo(width, height);
+      ctx.lineTo(0, height);
+      ctx.closePath();
+      
+      const choroidGrad = ctx.createLinearGradient(0, startY + thickness * 0.81, 0, height);
+      choroidGrad.addColorStop(0, '#1e1b4b'); // purple-blue hue
+      choroidGrad.addColorStop(1, '#020306');
+      ctx.fillStyle = choroidGrad;
+      ctx.fill();
+      
+      // Vascular circles inside Choroid
+      ctx.fillStyle = '#0a0915';
+      for (let i = 20; i < width; i += 40) {
+        ctx.beginPath();
+        ctx.ellipse(i + (type==='normal'?0:5), startY + (thickness * 0.90) + getDeformity(i), 15, 6, Math.PI/12, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+      
+      // Faint grid coordinate overlay for scientific feel
+      ctx.strokeStyle = 'rgba(0, 242, 254, 0.05)';
+      ctx.lineWidth = 0.5;
+      for (let i = 50; i < width; i += 50) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i, height);
+        ctx.stroke();
+      }
+      for (let i = 40; i < height; i += 40) {
+        ctx.beginPath();
+        ctx.moveTo(0, i);
+        ctx.lineTo(width, i);
+        ctx.stroke();
+      }
+    }
+
+    function drawGradCAMHeatmap(ctx, type, width, height, opacity) {
+      if (opacity <= 0) return;
+      ctx.save();
+      ctx.globalAlpha = opacity;
+      ctx.globalCompositeOperation = 'screen'; // high brightness overlay
+      
+      const startY = height * 0.28;
+      const thickness = height * 0.52;
+      
+      // Get base wave curves to align heatmap to layers
+      const getDeformity = (x) => {
+        if (type === 'cnv') {
+          const distance = Math.abs(x - width * 0.5);
+          if (distance < width * 0.25) {
+            const ratio = distance / (width * 0.25);
+            return -28 * Math.cos(ratio * Math.PI / 2) * Math.cos(ratio * Math.PI / 2);
+          }
+        } else if (type === 'drusen') {
+          let dVal = 0;
+          const peakX = [width * 0.35, width * 0.5, width * 0.65];
+          const heights = [-12, -15, -10];
+          const widths = [18, 22, 16];
+          for (let i = 0; i < peakX.length; i++) {
+            const dist = Math.abs(x - peakX[i]);
+            if (dist < widths[i]) {
+              const ratio = dist / widths[i];
+              dVal += heights[i] * Math.cos(ratio * Math.PI / 2);
+            }
+          }
+          return dVal;
+        } else if (type === 'dme') {
+          const distance = Math.abs(x - width * 0.5);
+          let dVal = 10;
+          if (distance < width * 0.35) {
+            dVal += 6 * Math.sin(x * 0.08);
+          }
+          return dVal;
+        }
+        return 2 * Math.sin(x * 0.02) + 1.5 * Math.cos(x * 0.04);
+      };
+
+      // Add a helper function to draw radial activation spots
+      const drawActivationSpot = (cx, cy, radius, intensity = 1.0) => {
+        const radGrad = ctx.createRadialGradient(cx, cy, 2, cx, cy, radius);
+        radGrad.addColorStop(0, `rgba(239, 68, 68, ${1.0 * intensity})`);      // Solid Red (Core Peak)
+        radGrad.addColorStop(0.2, `rgba(245, 158, 11, ${0.85 * intensity})`);  // Orange
+        radGrad.addColorStop(0.5, `rgba(253, 224, 71, ${0.60 * intensity})`);  // Yellow
+        radGrad.addColorStop(0.8, `rgba(16, 185, 129, ${0.25 * intensity})`);  // Emerald Green
+        radGrad.addColorStop(0.95, `rgba(59, 130, 246, ${0.05 * intensity})`); // Blue border
+        radGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, 2 * Math.PI);
+        ctx.fillStyle = radGrad;
+        ctx.fill();
+      };
+
+      if (type === 'cnv') {
+        // CNV Hotspot centered around subretinal pocket / ruptured RPE
+        const cx = width * 0.5;
+        const cy = startY + (thickness * 0.74) + getDeformity(cx);
+        drawActivationSpot(cx, cy, 65);
+        drawActivationSpot(cx - 20, cy + 10, 40, 0.7); // secondary auxiliary activation
+      } 
+      
+      else if (type === 'dme') {
+        // DME multi-focal hotspots overlapping the cystoid bubbles
+        const cysts = [
+          { x: width * 0.35, y: startY + thickness * 0.25, r: 35, val: 0.8 },
+          { x: width * 0.50, y: startY + thickness * 0.35, r: 45, val: 1.0 },
+          { x: width * 0.65, y: startY + thickness * 0.28, r: 30, val: 0.75 },
+          { x: width * 0.44, y: startY + thickness * 0.54, r: 38, val: 0.9 },
+          { x: width * 0.56, y: startY + thickness * 0.56, r: 35, val: 0.85 }
+        ];
+        
+        cysts.forEach(c => {
+          drawActivationSpot(c.x, c.y + getDeformity(c.x)*0.2, c.r, c.val);
+        });
+      } 
+      
+      else if (type === 'drusen') {
+        // Drusen small pinpoint focal activations at peak nodes
+        const peaks = [
+          { x: width * 0.35, r: 25 },
+          { x: width * 0.5, r: 28 },
+          { x: width * 0.65, r: 22 }
+        ];
+        
+        peaks.forEach(p => {
+          const cy = startY + (thickness * 0.78) + getDeformity(p.x);
+          drawActivationSpot(p.x, cy, p.r, 0.95);
+        });
+      } 
+      
+      else {
+        // Normal: diffuse green/blue cool colors on inner layers
+        const linGrad = ctx.createLinearGradient(0, startY, 0, startY + thickness);
+        linGrad.addColorStop(0, 'rgba(59, 130, 246, 0.02)');
+        linGrad.addColorStop(0.3, 'rgba(16, 185, 129, 0.12)');
+        linGrad.addColorStop(0.7, 'rgba(59, 130, 246, 0.08)');
+        linGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        
+        ctx.beginPath();
+        ctx.rect(0, startY - 20, width, thickness + 40);
+        ctx.fillStyle = linGrad;
+        ctx.fill();
+        
+        // Very small soft central attention
+        drawActivationSpot(width * 0.5, startY + thickness * 0.35, 80, 0.15);
+      }
+
+      ctx.restore();
+    }
+
+    // A procedural loader to draw an uploaded image to the canvas
+    function drawUserUploadedImage(rawCanvas, blendCanvas, file, type, opacityVal) {
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        const img = new Image();
+        img.onload = function() {
+          const rCtx = rawCanvas.getContext('2d');
+          const bCtx = blendCanvas.getContext('2d');
+          
+          // Clear and draw image to raw
+          rCtx.clearRect(0, 0, rawCanvas.width, rawCanvas.height);
+          rCtx.drawImage(img, 0, 0, rawCanvas.width, rawCanvas.height);
+          
+          // Clear and draw image to blend
+          bCtx.clearRect(0, 0, blendCanvas.width, blendCanvas.height);
+          bCtx.drawImage(img, 0, 0, blendCanvas.width, blendCanvas.height);
+          
+          // Generate simulated Grad-CAM heatmap over image based on selected type
+          drawGradCAMHeatmap(bCtx, type, blendCanvas.width, blendCanvas.height, opacityVal);
+        };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Redraws the diagnostic views based on active state
+    function renderDiagnosticViews() {
+      if (!activeResultData) return;
+      
+      const opacity = parseFloat(document.getElementById('opacity-slider').value) / 100;
+      const rawCanvas = document.getElementById('raw-canvas');
+      const blendCanvas = document.getElementById('blend-canvas');
+      
+      const rCtx = rawCanvas.getContext('2d');
+      const bCtx = blendCanvas.getContext('2d');
+      
+      // If we have a live MATLAB base64 heatmap result
+      if (activeResultData.live && activeResultData.heatmapBase64) {
+        if (uploadedFile) {
+          const reader = new FileReader();
+          reader.onload = function(e) {
+            const img = new Image();
+            img.onload = function() {
+              rCtx.clearRect(0, 0, rawCanvas.width, rawCanvas.height);
+              rCtx.drawImage(img, 0, 0, rawCanvas.width, rawCanvas.height);
+              
+              const heatImg = new Image();
+              heatImg.onload = function() {
+                bCtx.clearRect(0, 0, blendCanvas.width, blendCanvas.height);
+                bCtx.drawImage(img, 0, 0, blendCanvas.width, blendCanvas.height);
+                bCtx.save();
+                bCtx.globalAlpha = opacity;
+                bCtx.drawImage(heatImg, 0, 0, blendCanvas.width, blendCanvas.height);
+                bCtx.restore();
+              };
+              heatImg.src = activeResultData.heatmapBase64;
+            };
+            img.src = e.target.result;
+          };
+          reader.readAsDataURL(uploadedFile);
+        } else {
+          // Preset raw drawing + base64 heatmap blend
+          rCtx.clearRect(0, 0, rawCanvas.width, rawCanvas.height);
+          drawBaseOCTScan(rCtx, activeResultData.type, rawCanvas.width, rawCanvas.height);
+          
+          const heatImg = new Image();
+          heatImg.onload = function() {
+            bCtx.clearRect(0, 0, blendCanvas.width, blendCanvas.height);
+            drawBaseOCTScan(bCtx, activeResultData.type, blendCanvas.width, blendCanvas.height);
+            bCtx.save();
+            bCtx.globalAlpha = opacity;
+            bCtx.drawImage(heatImg, 0, 0, blendCanvas.width, blendCanvas.height);
+            bCtx.restore();
+          };
+          heatImg.src = activeResultData.heatmapBase64;
+        }
+        return;
+      }
+      
+      if (uploadedFile) {
+        // User uploaded image (simulated)
+        drawUserUploadedImage(rawCanvas, blendCanvas, uploadedFile, activeResultData.type, opacity);
+      } else {
+        // Preset
+        rCtx.clearRect(0, 0, rawCanvas.width, rawCanvas.height);
+        drawBaseOCTScan(rCtx, activeResultData.type, rawCanvas.width, rawCanvas.height);
+        
+        bCtx.clearRect(0, 0, blendCanvas.width, blendCanvas.height);
+        drawBaseOCTScan(bCtx, activeResultData.type, blendCanvas.width, blendCanvas.height);
+        drawGradCAMHeatmap(bCtx, activeResultData.type, blendCanvas.width, blendCanvas.height, opacity);
+      }
+    }
+
+    function updateBlendOpacity() {
+      const val = document.getElementById('opacity-slider').value;
+      document.getElementById('slider-percent').textContent = `${val}%`;
+      renderDiagnosticViews();
+    }
+
+    // ----------------------------------------------------
+    // LIVE & SIMULATED DIAGNOSTICS TIMELINE RUNNER
+    // ----------------------------------------------------
+    function runAnalysis() {
+      if (analysisInProgress) return;
+      
+      // Always run live analysis through the python backend
+      runLiveAnalysis();
+    }
+      
+
+
+    function runLiveAnalysis() {
+      analysisInProgress = true;
+      
+      const btn = document.getElementById('btn-run');
+      const runText = document.getElementById('run-text');
+      const runIcon = document.getElementById('run-icon');
+      const runSpinner = document.getElementById('run-spinner');
+      
+      btn.disabled = true;
+      runText.textContent = "Analyzing Scan...";
+      runIcon.classList.add('hidden');
+      runSpinner.classList.remove('hidden');
+      
+      document.getElementById('scan-beam-overlay').classList.remove('hidden');
+
+      document.getElementById('viewer-placeholder').classList.add('hidden');
+      document.getElementById('viewer-active').classList.add('hidden');
+      document.getElementById('viewer-loading').classList.remove('hidden');
+      
+      logConsole("INF: Local MATLAB gateway server selected. Contacting gateway...");
+      document.getElementById('loading-stage-text').textContent = "CONTACTING LOCAL GATEWAY...";
+      document.getElementById('loading-progress').style.width = "15%";
+      document.getElementById('loading-percent').textContent = "15%";
+      
+      const formData = new FormData();
+      
+      const dispatchLiveCall = (fd) => {
+        logConsole("INF: Sending image payload stream to http://localhost:5000/analyze...");
+        document.getElementById('loading-stage-text').textContent = "UPLOADING SCAN FEED...";
+        document.getElementById('loading-progress').style.width = "40%";
+        document.getElementById('loading-percent').textContent = "40%";
+        
+        let progressInterval = setInterval(() => {
+          let currWidth = parseFloat(document.getElementById('loading-progress').style.width);
+          if (currWidth < 90) {
+            currWidth += 3;
+            document.getElementById('loading-progress').style.width = `${currWidth}%`;
+            document.getElementById('loading-percent').textContent = `${Math.floor(currWidth)}%`;
+            if (currWidth > 75) {
+              document.getElementById('loading-stage-text').textContent = "PYTHON: COMPUTING HEATMAP GRADIENTS...";
+            } else {
+              document.getElementById('loading-stage-text').textContent = "PYTHON: EVALUATING KNN PROBABILITIES...";
+            }
+          }
+        }, 350);
+
+        fetch('http://localhost:5000/analyze', {
+          method: 'POST',
+          body: fd
+        })
+        .then(res => {
+          if (!res.ok) return res.json().then(err => { throw new Error(err.message || "Failed"); });
+          return res.json();
+        })
+        .then(data => {
+          clearInterval(progressInterval);
+          document.getElementById('loading-progress').style.width = "100%";
+          document.getElementById('loading-percent').textContent = "100%";
+          document.getElementById('loading-stage-text').textContent = "DESERIALIZING GRAD-CAM Telemetry...";
+          
+          logConsole(`INF: Python execution successful. Engine: [${data.engine}]`);
+          
+          setTimeout(() => {
+            finalizeLiveResult(data);
+          }, 300);
+        })
+        .catch(err => {
+          clearInterval(progressInterval);
+          logConsole(`ERR: Live connection failed. ${err.message}`, "text-neon-rose");
+          logConsole("INF: Defaulting back to Simulation engine.", "text-neon-amber");
+          
+          analysisInProgress = false;
+          btn.disabled = false;
+          runText.textContent = "Run Neural Analysis";
+          runIcon.classList.remove('hidden');
+          runSpinner.classList.add('hidden');
+          document.getElementById('scan-beam-overlay').classList.add('hidden');
+          
+          setEngineMode('sim');
+          alert(`MATLAB Connection Error: ${err.message}\n\nPlease check that 'python matlab_gateway.py' is running in the project directory!`);
+          resetViewer();
+        });
+      };
+
+      if (uploadedFile) {
+        formData.append('image', uploadedFile, uploadedFile.name);
+        dispatchLiveCall(formData);
+      } else {
+        logConsole("ERR: No image uploaded. Please upload a scan first.", "text-neon-rose");
+        analysisInProgress = false;
+        btn.disabled = false;
+        runText.textContent = "Run Neural Analysis";
+        runIcon.classList.remove('hidden');
+        runSpinner.classList.add('hidden');
+        document.getElementById('scan-beam-overlay').classList.add('hidden');
+        resetViewer();
+        alert("Please upload an OCT scan first.");
+      }
+    }
+
+    function finalizeLiveResult(data) {
+      analysisInProgress = false;
+      
+      const btn = document.getElementById('btn-run');
+      const runText = document.getElementById('run-text');
+      const runIcon = document.getElementById('run-icon');
+      const runSpinner = document.getElementById('run-spinner');
+      btn.disabled = false;
+      runText.textContent = "Run Neural Analysis";
+      runIcon.classList.remove('hidden');
+      runSpinner.classList.add('hidden');
+      document.getElementById('scan-beam-overlay').classList.add('hidden');
+
+      const pathClass = data.class.toLowerCase();
+      activeResultData = {
+        type: pathClass,
+        live: true,
+        heatmapBase64: data.heatmap,
+        meta: {
+          class: data.class,
+          confidence: data.confidence,
+          description: PRESSETS[pathClass] ? PRESSETS[pathClass].description : "Live custom classified retinal features.",
+          protocol: PRESSETS[pathClass] ? PRESSETS[pathClass].protocol : "Monitor according to clinical guidelines."
+        }
+      };
+
+      document.getElementById('viewer-loading').classList.add('hidden');
+      document.getElementById('viewer-active').classList.remove('hidden');
+      
+      const badge = document.getElementById('result-class-badge');
+      badge.textContent = activeResultData.meta.class;
+      
+      if (pathClass === 'cnv') {
+        badge.className = "text-3xl font-orbitron font-extrabold text-neon-rose tracking-wider block mt-1";
+      } else if (pathClass === 'dme') {
+        badge.className = "text-3xl font-orbitron font-extrabold text-neon-amber tracking-wider block mt-1";
+      } else if (pathClass === 'drusen') {
+        badge.className = "text-3xl font-orbitron font-extrabold text-neon-cyan tracking-wider block mt-1";
+      } else {
+        badge.className = "text-3xl font-orbitron font-extrabold text-neon-emerald tracking-wider block mt-1";
+      }
+
+      document.getElementById('result-confidence').textContent = activeResultData.meta.confidence;
+      document.getElementById('result-description').textContent = activeResultData.meta.description;
+      document.getElementById('result-referral').textContent = `PROTOCOL: ${activeResultData.meta.protocol}`;
+
+      renderDiagnosticViews();
+
+      logConsole(`SUCCESS: Live Python classification complete. Class: [${activeResultData.meta.class}], Confidence: [${activeResultData.meta.confidence}]`, "text-neon-emerald font-bold");
+    }
+
+    function finalizeAnalysisResult(type) {
+      analysisInProgress = false;
+      
+      // Reset Run button state
+      const btn = document.getElementById('btn-run');
+      const runText = document.getElementById('run-text');
+      const runIcon = document.getElementById('run-icon');
+      const runSpinner = document.getElementById('run-spinner');
+      
+      btn.disabled = false;
+      runText.textContent = "Run Neural Analysis";
+      runIcon.classList.remove('hidden');
+      runSpinner.classList.add('hidden');
+      
+      // Hide scan beam
+      document.getElementById('scan-beam-overlay').classList.add('hidden');
+
+      // Update active viewer variables
+      activeResultData = {
+        type: type,
+        meta: PRESSSETS[type]
+      };
+
+      // Set viewer panels
+      document.getElementById('viewer-loading').classList.add('hidden');
+      document.getElementById('viewer-active').classList.remove('hidden');
+      
+      // Update readouts
+      const badge = document.getElementById('result-class-badge');
+      badge.textContent = activeResultData.meta.class;
+      
+      // Dynamic badge styling based on diagnostic class
+      if (type === 'cnv') {
+        badge.className = "text-3xl font-orbitron font-extrabold text-neon-rose tracking-wider block mt-1";
+      } else if (type === 'dme') {
+        badge.className = "text-3xl font-orbitron font-extrabold text-neon-amber tracking-wider block mt-1";
+      } else if (type === 'drusen') {
+        badge.className = "text-3xl font-orbitron font-extrabold text-neon-cyan tracking-wider block mt-1";
+      } else {
+        badge.className = "text-3xl font-orbitron font-extrabold text-neon-emerald tracking-wider block mt-1";
+      }
+
+      document.getElementById('result-confidence').textContent = activeResultData.meta.confidence;
+      document.getElementById('result-description').textContent = activeResultData.meta.description;
+      document.getElementById('result-referral').textContent = `PROTOCOL: ${activeResultData.meta.protocol}`;
+
+      // Render structural canvases
+      renderDiagnosticViews();
+
+      logConsole(`SUCCESS: Structural segmentation plotted. Class: [${activeResultData.meta.class}], Confidence: [${activeResultData.meta.confidence}].`, "text-neon-emerald font-bold");
+    }
+
+
+
+  </script>
+</body>
+</html>
